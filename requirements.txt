@@ -1,0 +1,9 @@
+# Python 3.13
+pymoo==0.6.2
+numpy==2.5.5
+scipy==1.18.1
+pandas==3.1.2
+matplotlib==3.11.2
+networkx==3.7
+openpyxl==3.1.5
+pytest==9.2.0

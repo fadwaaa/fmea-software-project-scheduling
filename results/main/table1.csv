@@ -1,0 +1,7 @@
+instance,tasks,developers,teams,dependencies,cyclic_dependencies,average_coupling_degree
+small_low,50,10,3,37,2,0.353
+small_high,50,10,3,55,7,0.646
+medium_low,100,20,4,74,4,0.329
+medium_high,100,20,4,107,10,0.655
+large_low,200,30,6,145,9,0.349
+large_high,200,30,6,220,24,0.651
