@@ -125,8 +125,17 @@ Requires Python 3.13. The code was run on Windows 11. In PowerShell, from the re
 
 ```
 py -3.13 -m venv .venv
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 .venv\Scripts\activate
 python -m pip install -r requirements.txt
+```
+
+The second command allows the activation script to run in the open PowerShell window only.
+
+If py is not recognized, run python --version. If it shows Python 3.13, replace the first command with:
+
+```
+python -m venv .venv
 ```
 
 ## Run the tests
