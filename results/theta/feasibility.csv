@@ -1,0 +1,13 @@
+theta,instance,n_saved_schedules,n_saved_feasible,share_saved_feasible,n_runs,n_runs_all_feasible
+0.75,small_low,1034,1034,1.0,0,0
+0.75,small_high,7542,7542,1.0,0,0
+0.75,medium_low,3631,3631,1.0,0,0
+0.75,medium_high,9741,9741,1.0,0,0
+0.75,large_low,5860,5860,1.0,0,0
+0.75,large_high,8153,8153,1.0,0,0
+1.25,small_low,1034,699,0.6760154738878144,90,90
+1.25,small_high,7542,619,0.0820737204985415,90,90
+1.25,medium_low,3631,199,0.05480583861195263,90,90
+1.25,medium_high,9741,88,0.00903398008418027,90,90
+1.25,large_low,5860,4,0.0006825938566552901,90,90
+1.25,large_high,8153,0,0.0,90,90

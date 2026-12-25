@@ -192,10 +192,10 @@ def mismatch(a, b):
     return abs(a - b) / max(abs(a), abs(b), 1.0)
 
 
-def recompute(inst, x, kind):
+def recompute(inst, x, kind, theta=config.THETA_OVERLAP):
     """Objective vector in the column order of the saved F for the run's objectives variant."""
-    r, makespan, imb = objectives(inst, x)
-    first = {"risk": [r], "none": [], "count": [parallel_count(inst, x)]}[kind]
+    r, makespan, imb = objectives(inst, x, theta)
+    first = {"risk": [r], "none": [], "count": [parallel_count(inst, x, theta)]}[kind]
     return first + [makespan, imb]
 
 
@@ -204,18 +204,19 @@ def check_run(path, data=config.DATA, cache=None):
     cache = {} if cache is None else cache
     with np.load(path, allow_pickle=False) as rec:
         stem, kind, X, F = str(rec["instance"]), str(rec["objectives"]), rec["X"], rec["F"]
+        theta = float(rec["theta"]) if "theta" in rec.files else config.THETA_OVERLAP   # stored only for theta runs
     if stem not in cache:
         cache[stem] = CheckInstance.from_file(find_instance(stem, data))
     inst = cache[stem]
     same_shape = len(X) == len(F) and F.ndim == 2 and F.shape[1] == len(F_COLUMNS[kind])
     n_bad, worst = 0, 0.0 if same_shape else math.inf     # X and F must describe the same solutions
     for x in X:                                   # every row of X is checked for feasibility
-        n_bad += not check_schedule(inst, x)["feasible"]
+        n_bad += not check_schedule(inst, x, theta)["feasible"]
     for x, saved in zip(X, F) if same_shape else ():   # a shape difference is already a mismatch (inf)
         if any(not 0 <= round(float(g)) < inst.n_devs for g in x[:inst.n_tasks]):
             worst = math.inf                      # no objectives for a developer that does not exist
             continue
-        worst = max([worst] + [mismatch(a, b) for a, b in zip(recompute(inst, x, kind), saved)])
+        worst = max([worst] + [mismatch(a, b) for a, b in zip(recompute(inst, x, kind, theta), saved)])
     return {"run": Path(path).stem, "instance": stem, "objectives": kind,
             "n_solutions": len(X), "n_infeasible": n_bad, "max_mismatch": worst}
 

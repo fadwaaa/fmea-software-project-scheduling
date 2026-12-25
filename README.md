@@ -67,6 +67,18 @@ results/                      one folder per experiment
     sensitivity_risk.csv          Kendall tau between the risk ranking under the default parameters and under
                                   each other setting
     table1.csv                    size, dependencies and average coupling of each instance
+  theta/                        sensitivity to the overlap threshold: 540 runs of NSGA-II at threshold 1.25 (the
+                                proposed model and the two ablation variants, seeds 2000-2029); threshold 0.75 uses
+                                the saved schedules
+    runs/                         one .npz file per run
+    checks.csv                    checks of every run
+    runs.csv                      record of every run
+    instances.csv                 each instance verified feasible at each threshold
+    feasibility.csv               share of the saved schedules feasible at each threshold, and runs entirely feasible
+    ranking.csv                   Kendall tau of the risk ranking of the schedules feasible under 1.0 and each threshold,
+                                  for the saved schedules and, at 1.25, also for those of the new runs; empty when no
+                                  saved schedule is feasible
+    ablation.csv                  ablation comparison table at each threshold
 
 src/                          the model and the methods, used by the scripts below
   ablation.py                   ablation study
@@ -85,6 +97,7 @@ src/                          the model and the methods, used by the scripts bel
   scheduling_rules.py           sequential and parallel conditions of dependent tasks
   sensitivity.py                sensitivity of the risk
   statistics.py                 statistical tests, instance summary and plots
+  theta.py                      sensitivity to the overlap threshold
 
 tests/                        automated tests (pytest)
 
@@ -101,6 +114,7 @@ run_checks.py                 independent check of every saved solution (feasibi
 run_experiments.py            runs one experiment and saves every run
 run_sensitivity.py            sensitivity of the risk ranking to its parameters
 run_statistics.py             instance summary, statistical tests, HV and IGD plots
+run_theta.py                  sensitivity to the overlap threshold: feasibility, risk ranking and ablation comparison
 ```
 
 ### File contents
@@ -112,10 +126,10 @@ run_statistics.py             instance summary, statistical tests, HV and IGD pl
 | `reference_fronts/*.npz` | distinct feasible non-dominated solutions of all runs of one instance: `X`, `F` |
 | `runs.csv` | one row per run: instance, algorithm, seed, initial-population identifier (`init_fingerprint`), first generation with a feasible solution (`first_feasible_generation`; -1 marks a failed run; no run failed), feasible solutions, evaluations and run time |
 | `checks.csv` | one row per run: number of solutions, how many violate a constraint, and largest difference between saved and recomputed objectives |
-| `hv_reference.csv` | reference value r of the HV for each analysis, in all folders except `ablation/` |
+| `hv_reference.csv` | reference value r of the HV for each analysis, in all folders except `ablation/` and `theta/` |
 | `statistics/` | Friedman, Wilcoxon with Holm correction and A12 results, HV and IGD plots and their values |
 
-`F` holds the coordination risk, makespan and workload imbalance, in this order. In `ablation/`, the first variant
+`F` holds the coordination risk, makespan and workload imbalance, in this order. In `ablation/` and `theta/`, the first variant
 (`none`) has only the makespan and workload imbalance, and in the second (`count`) the number of coordination needs
 replaces the risk.
 
@@ -167,17 +181,20 @@ python run_experiments.py ablation --results rerun
 python run_experiments.py baseline --results rerun
 python run_experiments.py exact --results rerun
 python run_experiments.py additional --results rerun
+python run_experiments.py theta --results rerun
 
 python run_checks.py main --results rerun
 python run_checks.py ablation --results rerun
 python run_checks.py baseline --results rerun
 python run_checks.py exact --results rerun
 python run_checks.py additional --results rerun
+python run_checks.py theta --results rerun
 
 python compute_metrics.py --results rerun
 python run_statistics.py --results rerun
 python run_sensitivity.py --results rerun
 python run_ablation.py --results rerun
+python run_theta.py --results rerun
 ```
 
 To recompute only the checks, tables and figures from the saved runs in `results/`, run the commands from
@@ -196,6 +213,7 @@ memory, under Windows 11, with 8 runs in parallel, the default of `run_experimen
 | baseline | 60 | 1.5 h |
 | exact | 30 | 15 min |
 | additional | 216 | 2.5 h |
-| checks and analyses | - | 9 min |
+| theta | 540 | 6 h |
+| checks and analyses | - | 16 min |
 
-About 14 hours in total.
+About 20 hours in total.

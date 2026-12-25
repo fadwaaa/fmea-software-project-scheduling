@@ -6,7 +6,7 @@ from src.runner import jobs, run_jobs, collect_runs
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("experiment", choices=["main", "ablation", "baseline", "additional", "exact"])
+    ap.add_argument("experiment", choices=["main", "ablation", "baseline", "additional", "exact", "theta"])
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--results", default=str(config.RESULTS))
     a = ap.parse_args()

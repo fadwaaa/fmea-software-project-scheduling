@@ -38,10 +38,14 @@ def load_runs(results, experiment):
 
 
 def _check_labels(d, job, file):
-    """The run saved in `file` must be the job its name stands for (instance stem, algorithm, seed, objectives)."""
+    """The run saved in `file` must be the job its name stands for (instance stem, algorithm, seed, objectives and,
+    for the theta runs, theta)."""
     want = dict(instance=Path(job["instance"]).stem, algorithm=job["algorithm"], seed=str(job["seed"]),
                 objectives=job["objectives"])
     bad = [f"{k} {d[k].item()!r} (expected {v!r})" for k, v in want.items() if str(d[k].item()) != v]
+    theta = float(d["theta"]) if "theta" in d else config.THETA_OVERLAP     # stored only for the theta runs
+    if theta != job.get("theta", config.THETA_OVERLAP):
+        bad.append(f"theta {theta:g} (expected {job.get('theta', config.THETA_OVERLAP):g})")
     if bad:
         raise MetricsError(f"{file.name} holds a different run: " + ", ".join(bad))
 

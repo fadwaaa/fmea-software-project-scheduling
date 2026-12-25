@@ -448,3 +448,17 @@ def test_find_instance(stem, folder):
 def test_find_instance_unknown_stem():
     with pytest.raises(FileNotFoundError):
         cs.find_instance("no_such_instance")
+
+
+# ---------- overlap threshold stored in the run file ----------
+def test_check_run_uses_the_theta_stored_in_the_run_file(tmp_path):
+    from conftest import small_results
+    from src.theta import feasible_at
+    src_file = small_results() / "main" / "runs" / "small_low_NSGA2_risk_2000.npz"
+    rec = dict(np.load(src_file))
+    inst = load_instance(config.DATA / "main" / "small_low.xlsx")
+    expected = int((~feasible_at(inst, rec["X"], 1.25)).sum())
+    f = tmp_path / "small_low_NSGA2_risk_2000_theta1.25.npz"
+    np.savez(f, **rec, theta=np.array(1.25))
+    assert cs.check_run(src_file)["n_infeasible"] == 0
+    assert cs.check_run(f)["n_infeasible"] == expected

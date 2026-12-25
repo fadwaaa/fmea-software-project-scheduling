@@ -457,3 +457,19 @@ def test_cli_stops_on_a_constant_objective_and_writes_nothing(tmp_path):
     lines = [l for l in out.stderr.splitlines() if l.strip()]
     assert len(lines) == 1 and lines[0].startswith("ERROR") and "objective" in lines[0]
     assert sorted(p.name for p in tmp_path.iterdir()) == before
+
+
+# ---------- overlap threshold in the run labels ----------
+def test_check_labels_compares_theta_when_the_job_has_one(tmp_path):
+    from compute_metrics import _check_labels
+    labels = dict(instance=np.array("small_low"), algorithm=np.array("NSGA2"), seed=np.array(2000),
+                  objectives=np.array("risk"))
+    from pathlib import Path
+    job = dict(instance=Path("small_low.xlsx"), algorithm="NSGA2", seed=2000, objectives="risk")
+    f = tmp_path / "x.npz"
+    _check_labels({**labels, "theta": np.array(1.25)}, {**job, "theta": 1.25}, f)
+    _check_labels(labels, job, f)
+    with pytest.raises(MetricsError):
+        _check_labels(labels, {**job, "theta": 1.25}, f)
+    with pytest.raises(MetricsError):
+        _check_labels({**labels, "theta": np.array(1.25)}, job, f)

@@ -41,8 +41,10 @@ def run_baseline(problem, seed, pop_size, n_gen):
     return fingerprint, np.array(feasible), pop_size * n_gen, keep
 
 
-def run_one(instance, algorithm, seed, objectives="risk", pop_size=config.POP_SIZE, n_gen=config.N_GEN):
-    problem = SchedulingProblem(load_instance(Path(instance)), objectives=objectives)
+def run_one(instance, algorithm, seed, objectives="risk", pop_size=config.POP_SIZE, n_gen=config.N_GEN,
+            theta=config.THETA_OVERLAP):
+    problem = SchedulingProblem(load_instance(Path(instance)), objectives=objectives, theta=theta)
+    extra = {} if theta == config.THETA_OVERLAP else dict(theta=theta)   # stored only for the theta runs
     if algorithm == "BASELINE":
         start = time.perf_counter()
         fp, feas, n_eval, (X, F, G) = run_baseline(problem, seed, pop_size, n_gen)
@@ -50,7 +52,7 @@ def run_one(instance, algorithm, seed, objectives="risk", pop_size=config.POP_SI
                     init_fingerprint=fp, feasible_per_generation=feas,
                     first_feasible_generation=next((g + 1 for g, k in enumerate(feas) if k > 0), -1),
                     n_eval=n_eval, elapsed_s=time.perf_counter() - start, pymoo_version=pymoo.__version__,
-                    pop_size=pop_size, n_gen=n_gen, X=X, F=F, G=G)
+                    pop_size=pop_size, n_gen=n_gen, X=X, F=F, G=G, **extra)
     feasible, first = [], {}
 
     def record_generation(alg):
@@ -67,7 +69,7 @@ def run_one(instance, algorithm, seed, objectives="risk", pop_size=config.POP_SI
                 init_fingerprint=initial_fingerprint(first["X"]), feasible_per_generation=np.array(feasible),
                 first_feasible_generation=next((g + 1 for g, k in enumerate(feasible) if k > 0), -1),
                 n_eval=res.algorithm.evaluator.n_eval, elapsed_s=elapsed, pymoo_version=pymoo.__version__,
-                pop_size=pop_size, n_gen=n_gen, X=pop.get("X"), F=pop.get("F"), G=pop.get("G"))
+                pop_size=pop_size, n_gen=n_gen, X=pop.get("X"), F=pop.get("F"), G=pop.get("G"), **extra)
 
 
 def jobs(experiment):
@@ -88,11 +90,17 @@ def jobs(experiment):
     if experiment == "exact":       # exact Pareto front: tiny instance with a known Pareto front
         return [dict(instance=config.DATA / "exact" / "exact.xlsx", algorithm=a, seed=s, objectives="risk")
                 for a in config.ALGORITHMS for s in config.EXACT_SEEDS]
+    if experiment == "theta":       # overlap-threshold sensitivity: the three ablation models of NSGA-II at THETA_RUN
+        from src.theta import THETA_RUN
+        return [dict(instance=i, algorithm="NSGA2", seed=s, objectives=o, theta=THETA_RUN)
+                for i in main for o in ("risk", "none", "count") for s in config.SEEDS]
     raise ValueError(f"unknown experiment {experiment!r}")
 
 
 def run_name(job):
-    return f"{Path(job['instance']).stem}_{job['algorithm']}_{job['objectives']}_{job['seed']}"
+    theta = job.get("theta", config.THETA_OVERLAP)
+    suffix = "" if theta == config.THETA_OVERLAP else f"_theta{theta:g}"     # existing names unchanged
+    return f"{Path(job['instance']).stem}_{job['algorithm']}_{job['objectives']}_{job['seed']}{suffix}"
 
 
 def _worker_setup():
@@ -108,7 +116,8 @@ def _worker_setup():
 
 def _execute(args):
     job, out, pop_size, n_gen = args
-    rec = run_one(job["instance"], job["algorithm"], job["seed"], job["objectives"], pop_size, n_gen)
+    rec = run_one(job["instance"], job["algorithm"], job["seed"], job["objectives"], pop_size, n_gen,
+                  job.get("theta", config.THETA_OVERLAP))
     tmp = out / (run_name(job) + ".tmp.npz")
     np.savez_compressed(tmp, **rec)
     tmp.replace(out / (run_name(job) + ".npz"))      # a run file exists only when the run is complete

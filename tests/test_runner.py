@@ -156,3 +156,34 @@ def test_help_text_names_no_paper_section_table_or_figure(script):
     from config import ROOT
     r = subprocess.run([sys.executable, str(ROOT / script), "--help"], capture_output=True, text=True)
     assert r.returncode == 0 and not re.search(r"Section|Table \d|Fig\.|Figures", r.stdout)
+
+
+# ---------- overlap threshold: runs at theta = 1.25 ----------
+from pathlib import Path
+from src.runner import run_name
+from src.instance import load_instance
+from src.theta import THETA_RUN, feasible_at
+
+
+def test_theta_jobs_are_the_three_models_of_nsga2_at_the_higher_threshold():
+    js = jobs("theta")
+    assert len(js) == 540 and THETA_RUN == 1.25
+    assert {j["theta"] for j in js} == {1.25} and {j["algorithm"] for j in js} == {"NSGA2"}
+    assert {j["objectives"] for j in js} == {"risk", "none", "count"} and {j["seed"] for j in js} == set(SEEDS)
+
+
+def test_run_names_change_only_when_theta_differs_from_the_default():
+    base = dict(instance=Path("data/main/small_low.xlsx"), algorithm="NSGA2", objectives="risk", seed=2000)
+    assert run_name(base) == run_name({**base, "theta": 1.0}) == "small_low_NSGA2_risk_2000"
+    assert run_name({**base, "theta": 1.25}) == "small_low_NSGA2_risk_2000_theta1.25"
+    assert all("theta" not in j for e in ("main", "ablation", "baseline", "exact", "additional") for j in jobs(e))
+
+
+def test_theta_reaches_the_problem_and_the_repair():
+    r = run_one(DATA / "main" / "small_low.xlsx", "NSGA2", 2000, pop_size=20, n_gen=2, theta=1.25)
+    inst = load_instance(DATA / "main" / "small_low.xlsx")
+    assert r["theta"] == 1.25 and feasible_at(inst, r["X"], 1.25).all()
+
+
+def test_default_runs_store_no_theta(record):
+    assert "theta" not in record

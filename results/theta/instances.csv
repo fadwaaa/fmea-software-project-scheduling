@@ -1,0 +1,13 @@
+theta,instance,source,cycle_check,n_feasible_schedules,verified
+0.75,small_low,saved,True,1034,True
+0.75,small_high,saved,True,7542,True
+0.75,medium_low,saved,True,3631,True
+0.75,medium_high,saved,True,9741,True
+0.75,large_low,saved,True,5860,True
+0.75,large_high,saved,True,8153,True
+1.25,small_low,runs,True,1021,True
+1.25,small_high,runs,True,7011,True
+1.25,medium_low,runs,True,2852,True
+1.25,medium_high,runs,True,9415,True
+1.25,large_low,runs,True,5384,True
+1.25,large_high,runs,True,8220,True
